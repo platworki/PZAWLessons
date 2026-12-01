@@ -1,6 +1,6 @@
 import 'bootstrap/dist/css/bootstrap.min.css'
 import './App.css'
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 
 const initialGuests = [
   {
@@ -32,6 +32,20 @@ interface GuestProps {
   email: string,
   phone: string,
   ticketType: string
+}
+
+interface FormErrors {
+  name: string
+  email: string
+  phone: string
+  ticketType: string
+}
+
+const emptyErrors: FormErrors = {
+  name: '',
+  email: '',
+  phone: '',
+  ticketType: '',
 }
 
 function GuestItem (props: GuestProps) {
@@ -75,6 +89,45 @@ interface addGuestProps{
 }
 
 function FormControl ({ addGuest }: addGuestProps){
+  const [nameInput, setNameInput] = useState('');
+  const [mailInput, setMailInput] = useState('');
+  const [phoneInput, setPhoneInput] = useState('');
+  const [ticketTypeInput, setTicketTypeInput] = useState("");
+  const [errors, setErrors] = useState<FormErrors>(emptyErrors);
+
+  function handleSubmit (event: ChangeEvent){
+    event.preventDefault();
+
+    const newErrors: FormErrors = { ...emptyErrors }
+
+    if(nameInput === "" || nameInput.length < 3 || nameInput.at(0)?.toUpperCase !== nameInput.at(0) || nameInput.split(" ")[1].at(0)?.toUpperCase !== nameInput.split(" ")[1].at(0)){
+      newErrors.name = "Podaj poprawne imię i nazwisko."
+    }
+
+    setErrors(newErrors);
+    const isValid =
+      newErrors.name === '' &&
+      newErrors.email === '' &&
+      newErrors.phone === '' &&
+      newErrors.ticketType === ''
+
+    if (!isValid) {
+      return
+    }
+
+    addGuest({
+      id: Date.now(),
+      name: nameInput,
+      email: mailInput,
+      phone: phoneInput,
+      ticketType: ticketTypeInput
+    });
+    setNameInput('');
+    setMailInput('');
+    setPhoneInput('');
+    setTicketTypeInput('');
+  }
+
   return (
     <div className="col-lg-4">
       <section className="card shadow-sm p-4">
@@ -82,19 +135,25 @@ function FormControl ({ addGuest }: addGuestProps){
           Dodaj uczestnika
         </h2>
 
-        <form>
+        <form onSubmit={handleSubmit}>
           <div className="mb-3">
             <label className="form-label">
               Imię i nazwisko
             </label>
             <input
+              id='name'
               type="text"
-              className="form-control is-invalid"
+              className={'form-control' + (errors.name ? ' is-invalid' : '')}
               placeholder="Jan Kowalski"
+              value={nameInput}
+              onChange={(e) => setNameInput(e.target.value)}
             />
+            {errors.name ? (
             <div className="invalid-feedback">
               Podaj poprawne imię i nazwisko.
-            </div>
+            </div>) : (<div></div>)
+            }
+            
           </div>
 
           <div className="mb-3">
@@ -102,9 +161,12 @@ function FormControl ({ addGuest }: addGuestProps){
               Adres e-mail
             </label>
             <input
+              id='email'
               type="text"
               className="form-control is-invalid"
               placeholder="jan@example.com"
+              value={mailInput}
+              onChange={(e) => setMailInput(e.target.value)}
             />
             <div className="invalid-feedback">
               Podaj poprawny adres e-mail.
@@ -116,9 +178,12 @@ function FormControl ({ addGuest }: addGuestProps){
               Numer telefonu
             </label>
             <input
+              id='phoneNo'
               type="text"
               className="form-control is-invalid"
               placeholder="501123456"
+              value={phoneInput}
+              onChange={(e) => setPhoneInput((e.target.value.at(0) === "+") ? e.target.value : "+48".concat(e.target.value))}
             />
             <div className="invalid-feedback">
               Podaj poprawny numer telefonu.
@@ -129,7 +194,10 @@ function FormControl ({ addGuest }: addGuestProps){
             <label className="form-label">
               Rodzaj biletu
             </label>
-            <select className="form-select">
+            <select className="form-select" 
+              value={ticketTypeInput} 
+              onChange={(e) => setTicketTypeInput(e.target.value)}
+            >
               <option value="">Wybierz rodzaj biletu</option>
               <option value="standard">Standard</option>
               <option value="student">Student</option>
@@ -155,13 +223,8 @@ function App() {
   const [guestList, setGuestList] = useState<GuestProps[]>(initialGuests);
 
   function addGuest (newGuest: GuestProps){
-    return [...guestList, newGuest];
+    setGuestList([...guestList, newGuest]);
   }
-
-  const [nameInput, setNameInput] = useState('');
-  const [mailInput, setMailInput] = useState('');
-  const [phoneInput, setPhoneInput] = useState('');
-  const [ticketTypeInput, setTicketTypeInput] = useState<"" | "Standard" | "Student" | "VIP" | "Premium" | "Speaker">("");
 
   return (
     <>
